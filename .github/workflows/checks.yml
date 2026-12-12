@@ -1,0 +1,29 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  SOURCEMOD_URL: https://sm.alliedmods.net/smdrop/1.12/sourcemod-1.12.0-git7260-linux.tar.gz
+  LEFT4DHOOKS_COMMIT: 7672bdefc4e03a693ae7fdc06e470df41b4cc069
+
+jobs:
+  checks:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download SourceMod compiler and left4dhooks includes
+        run: |
+          mkdir -p "$RUNNER_TEMP/sm"
+          curl -fsSL "$SOURCEMOD_URL" | tar -xz -C "$RUNNER_TEMP/sm" addons/sourcemod/scripting
+          inc="$RUNNER_TEMP/sm/addons/sourcemod/scripting/include"
+          base="https://raw.githubusercontent.com/SilvDev/Left4DHooks/$LEFT4DHOOKS_COMMIT/sourcemod/scripting/include"
+          for name in left4dhooks left4dhooks_anim left4dhooks_lux_library left4dhooks_silver left4dhooks_stocks; do
+            curl -fsSL -o "$inc/$name.inc" "$base/$name.inc"
+          done
+          echo "SPCOMP=$RUNNER_TEMP/sm/addons/sourcemod/scripting/spcomp64" >> "$GITHUB_ENV"
+          echo "SM_INCLUDE=$inc" >> "$GITHUB_ENV"
+      - name: Run all checks
+        run: python3 tools/run_checks.py --require-compile
